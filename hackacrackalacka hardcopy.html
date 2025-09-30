@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>snksystem — Personal Terminal</title>
+<style>
+  :root{
+    --bg:#050010;
+    --panel:#12001f;
+    --accent:#b66bff;
+    --accent-2:#8a3bff;
+    --muted:#bfb8d9;
+    --text:#eae6ff;
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#03000b 0%,var(--bg) 100%);color:var(--text);font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, 'Roboto Mono', monospace}
+  pre.ascii-header{font-family:monospace;white-space:pre;line-height:1.2;color:rgba(230,210,255,0.9);text-align:center;margin:10px 0;}
+  .app{display:grid;grid-template-columns:260px 1fr;gap:18px;height:100vh;padding:20px;box-sizing:border-box}
+  .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:10px;padding:16px;border:1px solid rgba(255,255,255,0.03)}
+  .brand{font-weight:800;color:var(--accent);margin-bottom:12px;font-size:18px}
+  .nav{display:flex;flex-direction:column;gap:8px}
+  .nav button{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px 12px;border-radius:8px;color:var(--muted);text-align:left;cursor:pointer}
+  .nav button.active{border-color:var(--accent);color:var(--accent)}
+  .main{display:flex;flex-direction:column;gap:14px}
+  .panel{background:var(--panel);border-radius:10px;padding:16px;border:1px solid rgba(255,255,255,0.02)}
+  header.topbar{text-align:center}
+  .title{font-size:20px;font-weight:700;color:var(--accent)}
+  .subtitle{font-size:12px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .card{padding:10px;border-radius:8px;background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.02)}
+  .muted{color:var(--muted);font-size:13px}
+  .btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;padding:10px 14px;border-radius:999px;color:#0b0311;font-weight:800;cursor:pointer}
+  .stream-wrap{overflow:hidden;height:420px;border-radius:10px;background:rgba(0,0,0,0.3);display:flex;flex-direction:column}
+  .stream-output{font-family:ui-monospace, monospace;white-space:pre;line-height:1.35;padding:14px;overflow:auto;flex:1;color:#e8dcff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03)}
+  th{color:var(--muted);font-weight:700}
+  input{padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text)}
+  .small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<pre class="ascii-header">
+        _ _           _    
+  _ __ | | |___ _ __ | | __
+ | '_ \| | / __| '_ \| |/ /
+ | | | | | \__ \ | | |   < 
+ |_| |_|_|_|___/_| |_|_|\_\
+</pre>
+
+<div class="app">
+  <aside class="sidebar panel">
+    <div class="brand">snksystem — personal build</div>
+    <nav class="nav">
+      <button data-route="home" class="active">Home</button>
+      <button data-route="dashboard">Dashboard</button>
+      <button data-route="dataharvest">Data Harvest</button>
+      <button data-route="logs">Logs</button>
+      <button data-route="search">Search</button>
+    </nav>
+    <div style="margin-top:12px" class="small">Made by nllsnk, goth girls be wildin'</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar panel">
+      <div class="title" id="pageTitle">Home</div>
+      <div class="subtitle">Hacka cracka lacka terminal</div>
+    </header>
+
+    <section id="pageContent">
+      <!-- Home -->
+      <div class="panel" id="home">
+        <h3 style="margin-top:0;color:var(--accent)">Welcome, Operator</h3>
+        <div class="grid" style="margin-top:12px">
+          <div class="card">
+            <div class="muted">System</div>
+            <div style="font-weight:700;margin-top:8px">LOCAL • UP</div>
+            <div class="muted" style="margin-top:6px">Uptime: <span id="uptime">00:00:00</span></div>
+          </div>
+          <div class="card">
+            <div class="muted">Environment</div>
+            <div style="font-weight:700;margin-top:8px">basement-rig</div>
+            <div class="muted" style="margin-top:6px">Node: v-local-01</div>
+          </div>
+          <div class="card">
+            <div class="muted">Quick</div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="btn" onclick="navigate('dataharvest')">HARVEST</button>
+              <button class="btn" onclick="downloadSnapshot()">EXPORT</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard -->
+      <div class="panel" id="dashboard" style="display:none">
+        <h3 style="margin-top:0;color:var(--accent)">Dashboard</h3>
+        <div id="dashboardLogin">
+          <input id="loginUser" placeholder="Username" />
+          <input id="loginPass" type="password" placeholder="Password" />
+          <button class="btn" onclick="fakeLogin()">LOGIN</button>
+        </div>
+        <div id="dashboardContent" style="display:none;margin-top:12px" class="grid">
+          <div class="card">
+            <div class="muted">Recent People</div>
+            <ul id="targetsList"></ul>
+          </div>
+          <div class="card">
+            <div class="muted">Network</div>
+            <div style="margin-top:8px;font-weight:700">10.42.0.0/24</div>
+            <div class="muted" style="margin-top:6px">Avg latency: 22ms</div>
+          </div>
+          <div class="card">
+            <div class="muted">Notes</div>
+            <div style="margin-top:8px">Remember to backup / also buy snacks</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Harvest -->
+      <div class="panel" id="dataharvest" style="display:none">
+        <h3 style="margin-top:0;color:var(--accent)">Data Harvest</h3>
+        <div class="stream-wrap">
+          <div id="streamOutput" class="stream-output">/* idle */</div>
+          <div style="display:flex;gap:8px;padding:10px;align-items:center">
+            <button class="btn" id="streamBtn">HARVEST</button>
+            <button class="btn" onclick="stopStream()">STOP</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logs -->
+      <div class="panel" id="logs" style="display:none">
+        <h3 style="margin-top:0;color:var(--accent)">Logs</h3>
+        <div style="margin-top:12px;overflow:auto;height:260px">
+          <table>
+            <thead><tr><th>Time</th><th>Action</th><th>Detail</th></tr></thead>
+            <tbody id="logTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="panel" id="search" style="display:none">
+        <h3 style="margin-top:0;color:var(--accent)">Search</h3>
+        <div class="search-row">
+          <input id="searchName" placeholder="Name" />
+          <input id="searchUser" placeholder="Username" />
+          <input id="searchLocation" placeholder="Location" />
+          <button class="btn" onclick="performSearch()">SEARCH</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+function timeNow(){ return new Date().toLocaleTimeString(); }
+const logTable=document.getElementById('logTable');
+function pushLog(action,detail){
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${timeNow()}</td><td>${action}</td><td>${detail}</td>`;
+  logTable.prepend(tr);
+}
+
+let currentTab="home";
+document.querySelectorAll('.nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const route=btn.dataset.route;
+    if(route!==currentTab){
+      document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      navigate(route);
+      pushLog("NAVIGATE","Switched to "+route);
+    }
+  });
+});
+function navigate(route){
+  document.getElementById('pageTitle').innerText=route.charAt(0).toUpperCase()+route.slice(1);
+  ['home','dashboard','dataharvest','logs','search'].forEach(id=>{
+    document.getElementById(id).style.display=(id===route)?'block':'none';
+  });
+  if(route==="dashboard"){showDashboard();}
+  currentTab=route;
+}
+
+/* Dashboard fake login */
+let dashboardLoggedIn=false;
+function fakeLogin(){
+  const user=document.getElementById('loginUser').value.trim() || "guest";
+  dashboardLoggedIn=true;
+  document.getElementById('dashboardLogin').style.display="none";
+  document.getElementById('dashboardContent').style.display="grid";
+  const li=document.createElement('li'); li.textContent=user;
+  document.getElementById('targetsList').prepend(li);
+  pushLog("LOGIN","User logged in as "+user);
+}
+function showDashboard(){
+  if(!dashboardLoggedIn){
+    document.getElementById('dashboardLogin').style.display="block";
+    document.getElementById('dashboardContent').style.display="none";
+  }
+}
+
+/* Generate 200 fake people */
+const firstNames=["Rowan","Lena","Kai","Mira","Ezra","June","Ivy","Arlo","Nova","Dex","Zara","Leo","Clara","Silas","Nina","Hugo","Sasha","Theo","Mila","Owen"];
+const lastNames=["Vale","Cross","Harlow","Solace","Quinn","Park","Rhodes","King","Mercer","Ward","Stone","Gray","Brooks","Hayes","Reed","Dawson","Frost","Wells","Young","Blake"];
+const cities=["Austin","London","Berlin","Tokyo","Denver","Seoul","Toronto","Paris","Seattle","New York","Chicago","Dublin","Madrid","Rome","Sydney","Mexico City","Singapore","Cape Town","Oslo","Lisbon"];
+let samplePeople=[];
+for(let i=0;i<200;i++){
+  const name=firstNames[Math.floor(Math.random()*firstNames.length)]+" "+lastNames[Math.floor(Math.random()*lastNames.length)];
+  const loc=cities[Math.floor(Math.random()*cities.length)];
+  const email=name.toLowerCase().replace(" ",".")+"@example.com";
+  const phone="+1-"+Math.floor(100+Math.random()*900)+"-"+Math.floor(100+Math.random()*900)+"-"+Math.floor(1000+Math.random()*9000);
+  samplePeople.push({name,loc,email,phone});
+}
+let harvestPool=[...samplePeople];
+function randomPerson(){
+  if(harvestPool.length===0){return null;}
+  const i=Math.floor(Math.random()*harvestPool.length);
+  const p=harvestPool.splice(i,1)[0];
+  return `${p.name} — ${p.loc} — ${Math.random()>0.5?p.email:p.phone}`;
+}
+
+/* Data Harvest */
+let streamRunning=false, streamLoop=null;
+const streamOutput=document.getElementById('streamOutput');
+document.getElementById('streamBtn').addEventListener('click',startStream);
+function startStream(){
+  if(streamRunning) return;
+  harvestPool=[...samplePeople]; // reset
+  streamRunning=true;
+  pushLog('HARVEST','Started');
+  streamOutput.textContent="[DATA HARVEST] session\n";
+  streamLoop=setInterval(()=>{
+    const line=randomPerson();
+    if(!line){
+      stopStream();
+      streamOutput.textContent+="[HARVEST] complete (no more data)\n";
+      return;
+    }
+    const msg=`${timeNow()} | ${line}`;
+    streamOutput.textContent+=msg+"\n";
+    streamOutput.scrollTop=streamOutput.scrollHeight;
+    pushLog("HARVEST-LINE",line);
+  },500);
+}
+function stopStream(){
+  if(!streamRunning) return;
+  streamRunning=false;
+  clearInterval(streamLoop);
+  streamOutput.textContent+="[HARVEST] stopped\n";
+  pushLog("HARVEST","Stopped");
+}
+
+/* Snapshot */
+function downloadSnapshot(){
+  const text=streamOutput.innerText||'snksystem snapshot';
+  const blob=new Blob([text], {type:'text/plain'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='snksystem_snapshot.txt';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  pushLog("EXPORT","Snapshot exported");
+}
+
+/* Search */
+function performSearch(){
+  const name=document.getElementById('searchName').value.trim();
+  const user=document.getElementById('searchUser').value.trim();
+  const loc=document.getElementById('searchLocation').value.trim();
+  const query=[name,user,loc].filter(Boolean).join(" ")||"snksystem";
+  window.open("https://duckduckgo.com/?q="+encodeURIComponent(query),"_blank");
+  pushLog("SEARCH","DuckDuckGo query: "+query);
+}
+
+/* Boot */
+(function boot(){
+  let secs=0;
+  setInterval(()=>{
+    secs++;
+    const h=String(Math.floor(secs/3600)).padStart(2,'0');
+    const m=String(Math.floor(secs%3600/60)).padStart(2,'0');
+    const s=String(secs%60).padStart(2,'0');
+    document.getElementById('uptime').innerText=`${h}:${m}:${s}`;
+  },1000);
+  pushLog("SYSTEM","Boot complete — snksystem terminal");
+})();
+</script>
+</body>
+</html>
